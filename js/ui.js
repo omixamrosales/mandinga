@@ -693,7 +693,7 @@ function showPack(first = false) {
       ${inf.img}
       <div class="cname">${inf.name}</div>
       <div class="cdesc">${inf.desc}</div>
-      <button class="btn btn-small btn-gold" data-pick="${i}" ${ok ? '' : 'disabled'}>${ok ? 'Elegir' : isRepeat(it) ? 'Ya lo tenés' : 'No hay lugar'}</button>
+      <button class="btn btn-small btn-gold" data-pick="${i}" ${ok ? '' : 'disabled'}>${ok ? 'Elegir' : 'No hay lugar'}</button>
     </div>`;
   }).join('');
   let mine = '';
@@ -777,7 +777,6 @@ const ESTANTES = [
 function whyNotBuy(it) {
   const r = G.run;
   if (it.sold) return 'Vendido';
-  if (isRepeat(it)) return 'Ya lo tenés';
   if (it.type === 'amuleto' && it.ed !== 'embrujado' && r.amuletos.length >= maxAmuletos()) return 'No hay lugar';
   if (it.type === 'cabala' && r.consumibles.length >= maxConsumibles()) return 'No hay lugar';
   if (r.mangos < it.price) return 'No te alcanza';

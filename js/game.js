@@ -662,14 +662,13 @@ function rollDadoItem(chance) {
 }
 
 // ── Paquetes ──
-// ── Amuletos repetidos: no salen ni se pueden tener dos iguales, salvo con el Cambalache ──
+// ── Amuletos repetidos: sin el Cambalache no salen en la pulpería ni en los paquetes. Lo que ya está a la venta se puede comprar igual (aunque hayas vendido el Cambalache) ──
 // Algunos amuletos sólo aparecen en ciertos momentos (el Mondongo, después de comerte la empanada)
 function amuletoAvailable(def) { return !def.available || def.available(G.run); }
 
 function ownsAmuleto(id) { return G.run.amuletos.some(a => a.id === id); }
 function allowRepeats() { return G.run.amuletos.some(a => a.id === 'cambalache'); }
 function inShopWindow(id) { return !!G.shop && G.shop.items.some(i => i.type === 'amuleto' && !i.sold && i.id === id); }
-function isRepeat(item) { return item.type === 'amuleto' && !allowRepeats() && ownsAmuleto(item.id); }
 
 function openPack(packId) {
   const r = G.run, p = PACK[packId];
@@ -687,7 +686,6 @@ function openPack(packId) {
 
 function canTake(item) {
   const r = G.run;
-  if (isRepeat(item)) return false;
   if (item.type === 'amuleto' && item.ed !== 'embrujado' && r.amuletos.length >= maxAmuletos()) return false;
   if (item.type === 'cabala' && r.consumibles.length >= maxConsumibles()) return false;
   return true;
