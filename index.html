@@ -1,0 +1,155 @@
+<!doctype html>
+<html lang="es">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Mandinga</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <!-- Las fuentes cargan sin frenar el juego: si Google tarda o no hay internet, el juego anda igual (con fuente de respaldo) -->
+  <link href="https://fonts.googleapis.com/css2?family=Pixelify+Sans:wght@400;600;700&family=Tiny5&display=swap" rel="stylesheet" media="print" onload="this.media='all'">
+  <noscript><link href="https://fonts.googleapis.com/css2?family=Pixelify+Sans:wght@400;600;700&family=Tiny5&display=swap" rel="stylesheet"></noscript>
+  <link rel="stylesheet" href="css/style.css?v=20261207170747">
+</head>
+<body>
+  <!-- Escenario: adentro de la pulpería, de noche -->
+  <div id="scene">
+    <div class="wall"></div>
+    <div class="shelf"></div>
+    <div class="lamp-glow"></div>
+    <div id="motes"></div>
+    <div class="vignette"></div>
+  </div>
+
+  <!-- Pantalla de título -->
+  <section id="title-screen" class="screen">
+    <div class="title-box">
+      <div class="title-stage">
+        <div class="ventana"><div id="sky"></div></div>
+        <div id="title-candil"></div>
+        <div id="title-mandinga"></div>
+        <div class="mostrador"><div id="title-vela"></div><div id="title-dados"></div></div>
+      </div>
+      <h1><span>MANDINGA</span></h1>
+      <div class="cartel"><span>Generala con el diablo en la pulpería</span></div>
+      <div class="title-buttons">
+        <button id="btn-start" class="btn btn-gold">Sentarse a la mesa</button>
+        <button id="btn-howto" class="btn">Cómo se juega</button>
+        <button id="btn-alm-title" class="btn">Almanaque</button>
+      </div>
+      <div class="title-buttons" style="margin-top:12px">
+        <button class="btn btn-small sound-btn" title="Efectos (M)"></button>
+        <button class="btn btn-small music-btn" title="Música (N)"></button>
+        <button class="btn btn-small fs-btn" title="Pantalla completa (F)"></button>
+      </div>
+    </div>
+  </section>
+
+  <!-- Pantalla de juego -->
+  <section id="game-screen" class="screen hidden">
+    <!-- La cuenta: una pizarra colgada en la pared de la pulpería, anotada con tiza -->
+    <aside id="side">
+      <div class="cuenta">
+        <div class="cuenta-mano boss-panel">
+          <div id="side-mandinga"></div>
+          <div>
+            <div id="hand-name" class="hand-name"></div>
+            <div id="boss-rule" class="boss-rule"></div>
+          </div>
+        </div>
+
+        <div class="cuenta-fila">
+          <div><div class="tiza-label">Objetivo</div><div id="target" class="tiza-num tiza-oro"></div></div>
+          <div class="a-la-derecha"><div class="tiza-label">Llevás</div><div id="score" class="tiza-num"></div></div>
+        </div>
+        <div class="avance" aria-hidden="true"><div id="avance"></div></div>
+
+        <div id="combo-panel" class="cuenta-combo">
+          <div id="combo-name" class="combo-name">—</div>
+          <div class="cm">
+            <span id="chips" class="chips">0</span>
+            <span class="x">×</span>
+            <span id="mult" class="mult">0</span>
+          </div>
+          <div id="proyeccion" class="proyeccion" aria-live="polite"></div>
+        </div>
+
+        <div class="cuenta-fila">
+          <div><div class="tiza-label">Jugadas</div><div class="tiza-conteo"><span id="jugadas" class="tiza-num tiza-azul"></span><span id="jugadas-palitos" class="palitos"></span></div></div>
+          <div class="a-la-derecha"><div class="tiza-label">Cambios</div><div class="tiza-conteo"><span id="cambios" class="tiza-num tiza-roja"></span><span id="cambios-palitos" class="palitos"></span></div></div>
+        </div>
+        <div class="cuenta-fila">
+          <div><div class="tiza-label">Mangos</div><div id="mangos" class="tiza-num tiza-oro"></div></div>
+          <div class="a-la-derecha"><div class="tiza-label">Noche</div><div id="noche" class="tiza-num"></div></div>
+        </div>
+        <div id="apuesta" class="apuesta-tag"></div>
+      </div>
+
+      <!-- La repisa de la pizarra: lo que se usa de vez en cuando -->
+      <div class="repisa">
+        <button id="btn-armado" class="btn btn-small" title="Todo lo que tenés, explicado (A)">Tu armado</button>
+        <button id="btn-combos" class="btn btn-small">Combinaciones</button>
+        <button id="btn-alm" class="btn btn-small">Almanaque</button>
+        <div class="repisa-ajustes">
+          <button class="btn btn-small sound-btn" title="Efectos (M)"></button>
+          <button class="btn btn-small music-btn" title="Música (N)"></button>
+          <button class="btn btn-small fs-btn" data-short="1" title="Pantalla completa (F)"></button>
+        </div>
+      </div>
+    </aside>
+
+    <main id="main">
+      <div id="top-row">
+        <div class="slot-group">
+          <button class="label label-btn" data-armado="amuletos" title="Ver tu armado (A)">Amuletos</button>
+          <div id="amuletos" class="slots amu-sort"></div>
+        </div>
+        <div class="slot-group">
+          <button class="label label-btn" data-armado="tragos" title="Ver tu armado (A)">Tragos</button>
+          <div id="tragos" class="slots"></div>
+        </div>
+        <div class="slot-group">
+          <button class="label label-btn" data-armado="cabalas" title="Ver tu armado (A)">Cábalas</button>
+          <div id="consumibles" class="slots"></div>
+        </div>
+      </div>
+
+      <!-- Mandinga, sentado del otro lado de la mesa -->
+      <div id="rival">
+        <div id="rival-img"></div>
+        <div id="rival-bubble" class="hidden"></div>
+      </div>
+
+      <div id="table">
+        <div id="rival-hands"></div>
+        <div class="label">Jugada <span class="hint">(se puntúa de izquierda a derecha)</span></div>
+        <div id="tray"></div>
+        <div class="label mesa-label">Mesa
+          <button id="btn-bag" class="btn btn-small bag-btn">Bolsa · <span id="bag-left"></span></button>
+          <span class="sort-group">Ordenar:
+            <button id="btn-sort-num" class="btn btn-small bag-btn">Número</button>
+            <button id="btn-sort-tipo" class="btn btn-small bag-btn">Tipo</button>
+          </span>
+        </div>
+        <div id="mesa"></div>
+        <div id="actions">
+          <button id="btn-reroll" class="btn btn-red">Cambiar</button>
+          <button id="btn-play" class="btn btn-blue">Jugar</button>
+        </div>
+        <div class="keys">Arrastrá los dados para elegirlos y ordenarlos · Teclas: el número de cada dado lo elige o lo saca · R cambiar · Enter jugar · A tu armado · Tab recorre amuletos, tragos y cábalas</div>
+      </div>
+    </main>
+  </section>
+
+  <div id="modal" class="hidden"><div id="modal-box"></div></div>
+  <div id="tooltip" class="hidden"></div>
+  <div id="toast" class="hidden"></div>
+
+  <script src="js/sprites.js?v=20261207170747"></script>
+  <script src="js/data.js?v=20261207170747"></script>
+  <script src="js/progress.js?v=20261207170747"></script>
+  <script src="js/game.js?v=20261207170747"></script>
+  <script src="js/audio.js?v=20261207170747"></script>
+  <script src="js/ui.js?v=20261207170747"></script>
+</body>
+</html>

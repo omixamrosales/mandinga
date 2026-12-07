@@ -1,0 +1,7 @@
+# Herramientas locales (no son parte del juego)
+.claude/
+.impeccable/
+__pycache__/
+*.pyc
+.DS_Store
+Thumbs.db
