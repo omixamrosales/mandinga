@@ -685,7 +685,7 @@ function itemInfo(item) {
     const am = { id: item.id, ed: item.ed, clavado: item.clavado, fiado: item.fiado, alquilado: item.alquilado };
     return {
       img: `<div class="item ${amuletoCls(am)}">${spriteImg(item.id, 4)}${edBadge(item.ed)}${flagBadge(am)}</div>`,
-      name: a.name, desc: flagLine(am) + edLine(item.ed) + a.desc,
+      name: a.name, desc: flagLine(am) + edLine(item.ed) + a.desc + (a.info && a.info.length < 2 && G.run ? `<br><span class="gold">Si lo llevás ahora: ${a.info(G.run)}</span>` : ""), // los que crecen con la partida ya dicen cuánto darían
       type: `Amuleto · <span class="rar r-${a.rarity}">${RAREZAS[a.rarity].name}</span>`, rarity: a.rarity,
     };
   }

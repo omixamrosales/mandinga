@@ -205,7 +205,7 @@ const AMULETOS = [
       return n ? { xmult: Math.round(Math.pow(1.5, n) * 100) / 100 } : null;
     } },
   { id: 'rateado', name: 'Rateado', price: 8, desc: '×0.25 multi extra por cada mano que salteaste en la partida.',
-    info: r => `×${1 + 0.25 * (r.counters.salteadas || 0)} multi`,
+    info: r => `×${(1 + 0.25 * (r.counters.salteadas || 0)).toLocaleString('es-AR')} multi`,
     post: c => (c.run.counters.salteadas || 0) > 0 ? { xmult: 1 + 0.25 * c.run.counters.salteadas } : null },
   { id: 'cuatrero', name: 'Cuatrero', price: 8, desc: 'Suma a multi lo que valen tus otros amuletos si los vendieras.',
     post: (c, am) => {
@@ -279,7 +279,7 @@ const TRAGOS = [
   { id: 'cerveza',  name: 'Porrón de cerveza', stack: true, desc: '+$1 cada vez que ganás una mano (se acumula).' },
   { id: 'sidra',    name: 'Sidra',            alToque: true, desc: 'Te da $8 en el momento.' },
   { id: 'vermu',    name: 'Vermú con soda',   alToque: true, desc: 'Duplica tus mangos en el momento (hasta $15 más).' },
-  { id: 'grapa',    name: 'Grapa',            pendiente: true, desc: 'En la próxima pulpería, un amuleto de la vidriera te sale gratis: el que tiene la etiqueta «Gratis».' },
+  { id: 'grapa',    name: 'Grapa',            pendiente: true, desc: 'En la próxima pulpería, un amuleto de la vidriera te sale gratis: el que tiene la etiqueta “Gratis”.' },
   { id: 'whisky',   name: 'Whisky doble',     pendiente: true, desc: 'El próximo trago que te den por saltear viene doble.' },
 ];
 const VERMU_TOPE = 15;

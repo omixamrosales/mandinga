@@ -113,7 +113,7 @@ h1 {
 .boss-panel.is-boss { background: #3d1820; }
 .hand-name { font-size: 22px; font-weight: 700; }
 .boss-panel.is-boss .hand-name { color: #ff7b6b; }
-.boss-rule { font-size: 15px; color: var(--muted); line-height: 1.2; margin-top: 2px; }
+.boss-rule { font-size: 15px; color: var(--muted); line-height: 1.35; margin-top: 2px; }
 .row2 { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
 .stats { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
 
