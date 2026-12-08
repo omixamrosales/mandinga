@@ -1397,3 +1397,13 @@ body.ultima-jugada #scene .vignette { opacity: 1; box-shadow: inset 0 0 220px 90
 /* Contraste sobre el paño: las teclas van sobre una franja oscura y las etiquetas en blanco hueso (≥4.5:1) */
 #table .keys { color: #f4ead5; background: rgba(10, 20, 8, .38); padding: 3px 10px; align-self: center; }
 #table > .label, #table .mesa-label { color: #fffaf0; }
+
+/* Polish pulpería: toda la tarjeta compra, el motivo de "no" está escrito ahí mismo,
+   y "Otra mercadería" vive en el mostrador, al lado de lo que cambia */
+.merca.comprable { cursor: pointer; }
+.merca.comprable:hover .etiqueta { transform: rotate(0) translateY(-2px); background: #f6e7c4; }
+.merca.no-alcanza:not(.vendido) { cursor: not-allowed; }
+.merca-no { font-size: 12px; line-height: 1.1; color: #ffb3a6; text-align: center; text-shadow: 1px 1px 0 var(--k); }
+.estante-otra { margin-left: auto; align-self: flex-end; }
+.estante-otra .btn { line-height: 1.25; padding: 8px 12px; text-align: center; }
+.estante-otra .btn b { color: var(--gold); }

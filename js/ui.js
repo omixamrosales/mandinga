@@ -860,18 +860,30 @@ function pizarraHTML(it) {
   return `<div class="piz-tipo">${inf.type}</div>
     <div class="piz-titulo">${inf.name}</div>
     <div class="piz-texto">${inf.desc}</div>
-    <div class="piz-nota">${no ? `<span class="piz-no">${no}</span>` : it.gratis ? '<b>Gratis</b>, por la grapa. Click en la etiqueta para llevarlo.' : `Cuesta <b>$${it.price}</b>. Click en la etiqueta para llevarlo.`}</div>`;
+    <div class="piz-nota">${no ? `<span class="piz-no">${no}</span>` : it.gratis ? '<b>Gratis</b>, por la grapa. Tocá la tarjeta para llevarlo.' : `Cuesta <b>$${it.price}</b>. Tocá la tarjeta para llevarlo.`}</div>`;
+}
+
+// El motivo corto, escrito en la tarjeta misma (la pizarra da el largo)
+function whyNotCorto(it) {
+  const no = whyNotBuy(it);
+  if (!no || no === 'Vendido') return '';
+  return no === 'No te alcanza' ? `Te faltan $${it.price - G.run.mangos}` : 'Sin lugar';
 }
 
 function shopTile(it, i) {
   const inf = itemInfo(it);
   const no = whyNotBuy(it);
+  const corto = whyNotCorto(it);
   const label = it.sold ? 'Vendido' : it.gratis ? 'Gratis' : `$${it.price}`;
-  return `<div class="merca ${it.sold ? 'vendido' : ''} ${inf.rarity ? 'r-' + inf.rarity : ''}" data-i="${i}" tabindex="0"
-      aria-label="${escAttr(inf.name + ', $' + it.price + (no ? ', ' + no : ''))}">
+  const precio = it.gratis ? 'gratis' : '$' + it.price;
+  // Toda la tarjeta compra (click o Enter); la etiqueta de papel es el precio
+  return `<div class="merca ${it.sold ? 'vendido' : ''} ${no ? 'no-alcanza' : 'comprable'} ${inf.rarity ? 'r-' + inf.rarity : ''}" data-i="${i}" tabindex="0" role="button"
+      aria-disabled="${no ? 'true' : 'false'}"
+      aria-label="${escAttr(no ? `${inf.name}, ${precio}: ${no}` : `Llevar ${inf.name}, ${precio}`)}">
     <div class="merca-art">${inf.img}</div>
     <div class="merca-nombre">${inf.name}</div>
-    <button class="etiqueta" data-buy="${i}" ${no ? 'disabled' : ''} title="${escAttr(no || 'Comprar')}">${label}</button>
+    <button class="etiqueta" data-buy="${i}" tabindex="-1" ${no ? 'disabled' : ''} title="${escAttr(no || 'Llevar')}">${label}</button>
+    ${corto ? `<span class="merca-no">${corto}</span>` : ''}
     ${it.sold ? '<span class="sello">Vendido</span>' : ''}
   </div>`;
 }
@@ -904,7 +916,11 @@ function showShop() {
         </div>
       </header>
 
-      <section class="pul-mostrador" aria-label="Mercadería">${estantes}</section>
+      <section class="pul-mostrador" aria-label="Mercadería">${estantes}
+        <div class="estante estante-otra">
+          <button class="btn btn-small" id="m-refresh" ${r.mangos < s.refreshCost ? 'disabled' : ''} title="El pulpero guarda todo y saca mercadería nueva">Otra mercadería<br><b>$${s.refreshCost}</b></button>
+        </div>
+      </section>
 
       <aside class="pizarra" aria-live="polite">${pizarraHTML(null)}</aside>
 
@@ -930,7 +946,6 @@ function showShop() {
       <footer class="pul-pie">
         <button class="btn btn-small" id="m-combos">Combinaciones</button>
         <button class="btn btn-small" id="m-alm">Almanaque</button>
-        <button class="btn btn-small" id="m-refresh" ${r.mangos < s.refreshCost ? 'disabled' : ''} title="El pulpero saca otra mercadería">Otra mercadería ($${s.refreshCost})</button>
       </footer>
     </div>`);
   $('#modal-box').classList.add('modal-pulperia');
@@ -941,8 +956,11 @@ function showShop() {
     const show = () => { piz.innerHTML = pizarraHTML(s.items[+el.dataset.i]); };
     el.addEventListener('mouseenter', show);
     el.addEventListener('focus', show);
+    // Toda la tarjeta compra: click en cualquier parte, Enter o espacio
+    const comprar = () => { const tag = el.querySelector('.etiqueta'); if (!tag.disabled) tag.click(); };
+    el.addEventListener('click', comprar);
     el.addEventListener('keydown', e => {
-      if (e.key === 'Enter') { e.preventDefault(); el.querySelector('.etiqueta').click(); }
+      if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); comprar(); }
     });
   });
 
