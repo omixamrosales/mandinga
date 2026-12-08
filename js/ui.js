@@ -30,6 +30,15 @@ function updateDieScale() {
   if (document.body.dataset.screen === 'game' && typeof G !== 'undefined' && G && G.hand) renderTable();
 }
 updateDieScale();
+// Mandinga ocupa el alto que deja la mesa: se mete un quinto detrás del paño y crece de a 24px
+// (el ancho del sprite) para que los píxeles queden parejos
+function updateRivalSize() {
+  const rv = $('#rival');
+  if (!rv || !rv.offsetParent) return;
+  const size = Math.max(120, Math.min(384, Math.floor(rv.clientHeight * 1.2 / 24) * 24)); // un quinto queda detrás del paño
+  $('#main').style.setProperty('--rv', size + 'px');
+}
+if (window.ResizeObserver) new ResizeObserver(updateRivalSize).observe($('#rival'));
 // Las fuentes llegan después (no frenan la carga): cuando terminan, la pantalla de inicio se vuelve a acomodar
 if (document.fonts && document.fonts.ready) document.fonts.ready.then(() => { if (document.body.dataset.screen === 'title') fitTitle(); });
 window.addEventListener('resize', () => { if (document.body.dataset.screen === 'title') fitTitle(); updateDieScale(); });
