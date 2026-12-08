@@ -279,7 +279,7 @@ const TRAGOS = [
   { id: 'cerveza',  name: 'Porrón de cerveza', stack: true, desc: '+$1 cada vez que ganás una mano (se acumula).' },
   { id: 'sidra',    name: 'Sidra',            alToque: true, desc: 'Te da $8 en el momento.' },
   { id: 'vermu',    name: 'Vermú con soda',   alToque: true, desc: 'Duplica tus mangos en el momento (hasta $15 más).' },
-  { id: 'grapa',    name: 'Grapa',            pendiente: true, desc: 'En la próxima pulpería, el primer amuleto te sale gratis.' },
+  { id: 'grapa',    name: 'Grapa',            pendiente: true, desc: 'En la próxima pulpería, un amuleto de la vidriera te sale gratis: el que tiene la etiqueta «Gratis».' },
   { id: 'whisky',   name: 'Whisky doble',     pendiente: true, desc: 'El próximo trago que te den por saltear viene doble.' },
 ];
 const VERMU_TOPE = 15;

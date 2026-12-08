@@ -166,14 +166,26 @@ function amuletoTip(am, extra = '') {
   return tipAttrs(a.name, `<span class='rar r-${a.rarity}'>${RAREZAS[a.rarity].name}</span><br>${flagLine(am)}${edLine(am.ed)}${a.desc}${now}${copyLine(am)}${extra}<br><i>Arrastralo para cambiarlo de lugar.</i>`);
 }
 
+// Lo que el trago está haciendo ahora: los servidos esperan su momento, el porrón muestra cuánto paga
+function tragoNota(id) {
+  const t = TRAGO[id];
+  if (t.pendiente) return id === 'grapa' ? 'Servido: se usa en la próxima pulpería.' : 'Servido: se usa en el próximo salteo.';
+  if (id === 'cerveza') { const n = tragoCount('cerveza'); return `Ahora: +$${n} por mano ganada${n > 1 ? ` (tenés ${n} porrones)` : ''}.`; }
+  return '';
+}
+function tragoTip(id) {
+  const nota = tragoNota(id);
+  return tipAttrs(TRAGO[id].name, TRAGO[id].desc + (nota ? `<br><span class='gold'>${nota}</span>` : ''));
+}
+
 function renderTragos() {
   const tr = G.run.tragos;
   let html = '';
   for (let i = 0; i < Math.max(1, tr.length); i++) {
     const id = tr[i];
     if (!id) { html += '<div class="slot"></div>'; continue; }
-    const t = TRAGO[id];
-    html += `<div class="item trago" data-idx="${i}" ${tipAttrs(t.name, t.desc)}>${spriteImg(id, 4)}</div>`;
+    const servido = TRAGO[id].pendiente;
+    html += `<div class="item trago ${servido ? 'servido' : ''}" data-idx="${i}" ${tragoTip(id)}>${spriteImg(id, 4)}${servido ? '<span class="servido-badge">Servido</span>' : ''}</div>`;
   }
   const box = $('#tragos');
   box.innerHTML = html;
@@ -556,7 +568,7 @@ function blindsHTML() {
       </div>`;
     }
     // Envido: la Primera mano no paga
-    const premio = r.stake >= 1 && i === 0 ? 'Sin premio (Envido)' : `Premio: $${HAND_REWARD[i]}`;
+    const premio = r.stake >= 1 && i === 0 ? 'Sin premio: con la apuesta Envido, la Primera mano no paga' : `Premio: $${HAND_REWARD[i]}`;
     return `<div class="${cls}">
       ${boss ? `<div class="b-retrato">${bossImg(boss.id, 3)}</div>` : ''}
       <div class="bname">${boss ? boss.name : HAND_NAMES[i]}</div>
@@ -571,7 +583,7 @@ function blindsHTML() {
 function showIntro() {
   const r = G.run;
   const served = r.tragos.length
-    ? `<p>Tus tragos: ${r.tragos.map(id => `<b class="gold">${TRAGO[id].name}</b>`).join(', ')}.</p>` : '';
+    ? `<p>Tus tragos: ${r.tragos.map(id => `<b class="gold">${TRAGO[id].name}</b>${TRAGO[id].pendiente ? ' (servido)' : ''}`).join(', ')}.</p>` : '';
   openModal(`
     <h2>Noche ${r.night} de ${NIGHTS}</h2>
     <p>${r.night === 1 && r.handIdx === 0 ? 'Mandinga baraja el cubilete y sonríe. "¿Una generalita, paisano?"' : 'La luna sigue alta. Mandinga te sirve otra caña.'}</p>
@@ -652,7 +664,7 @@ function itemInfo(item) {
     return { img: dieImg(item.id, item.value), name, desc: (item.id === 'comun' ? 'Siempre cae en ' + item.value + '.' : t.desc) + ' Va a tu bolsa.', type: 'Dado' };
   }
   const c = COMBOS[item.id], lv = G.run.levels[item.id];
-  return { img: spriteImg('vela', 4), name: `Promesa: ${c.name}`, desc: `Sube ${c.name} a nivel ${lv + 1} (+${c.lvChips} fichas, +${c.lvMult} multi).`, type: 'Promesa' };
+  return { img: spriteImg('vela', 4), name: `Promesa: ${c.name}`, desc: `Sube ${c.name} del nivel ${lv} al ${lv + 1}: +${c.lvChips} fichas y +${fmtMult(c.lvMult)} multi.`, type: 'Promesa' };
 }
 
 // Lo que ya tenés, con botón de vender (se usa en la pulpería y adentro de los paquetes)
@@ -865,7 +877,7 @@ function showShop() {
   }).join('');
 
   const tragos = r.tragos.length
-    ? r.tragos.map(id => `<div class="item trago mini" ${tipAttrs(TRAGO[id].name, TRAGO[id].desc)}>${spriteImg(id, 3)}</div>`).join('')
+    ? r.tragos.map(id => `<div class="item trago mini ${TRAGO[id].pendiente ? 'servido' : ''}" ${tragoTip(id)}>${spriteImg(id, 3)}</div>`).join('')
     : '<span class="hint">Se consiguen salteando manos.</span>';
 
   openModal(`
@@ -964,7 +976,7 @@ function showArmado(seccion) {
     const now = a.info ? `<br><span class="gold">Ahora: ${a.info(r, am)}</span>` : '';
     return fila(spriteImg(am.id, 4), a.name, ` <span class="rar r-${a.rarity}">${RAREZAS[a.rarity].name}</span>`, flagLine(am) + edLine(am.ed) + a.desc + now + copyLine(am) + off);
   }).join('');
-  const tragos = r.tragos.map(id => fila(spriteImg(id, 4), TRAGO[id].name, '', TRAGO[id].desc)).join('');
+  const tragos = r.tragos.map(id => fila(spriteImg(id, 4), TRAGO[id].name, '', TRAGO[id].desc + (tragoNota(id) ? ` <span class='gold'>${tragoNota(id)}</span>` : ''))).join('');
   const cabalas = r.consumibles.filter(Boolean).map(id => fila(spriteImg(id, 4), CABALA[id].name, '', CABALA[id].desc)).join('');
   const seccionHTML = (key, titulo, cupo, items, vacio) => `
     <section class="arm-seccion" id="arm-${key}"><h3>${titulo} <span class="arm-cupo">${cupo}</span></h3>
@@ -1052,7 +1064,7 @@ function almanaqueBody(tab) {
     const rows = COMBO_KEYS.slice().reverse().map(k => {
       const c = COMBOS[k], lv = r ? r.levels[k] : 1;
       const chips = c.chips + c.lvChips * (lv - 1), mult = c.mult + c.lvMult * (lv - 1);
-      return `<tr><td>${c.name}</td><td>nv.${lv}</td><td class="c">${chips}</td><td class="m">×${mult}</td><td class="hint">+${c.lvChips} / +${c.lvMult} por promesa</td></tr>`;
+      return `<tr><td>${c.name}</td><td>nv.${lv}</td><td class="c">${chips}</td><td class="m">×${fmtMult(mult)}</td><td class="hint">+${c.lvChips} / +${fmtMult(c.lvMult)} por promesa</td></tr>`;
     }).join('');
     return `<p class="hint">Puntaje = (fichas + valor de los dados que forman la combinación) × multi. Escalera, Full, Póker o Generala con 5 dados de la primera tirada: <b class="gold">servida</b>, ×2 multi.</p>
       <table class="combos"><tr><th>Combinación</th><th>Nivel</th><th>Fichas</th><th>Multi</th><th>Promesa</th></tr>${rows}</table>`;
