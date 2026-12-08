@@ -384,14 +384,31 @@ function eventSound(ev, step) {
   return SFX.chip(step);
 }
 
+// La cuenta se puede apurar: click, espacio o Enter mientras suma la hace ir de un saque (sigue mostrando todo)
+let apurando = false, contando = false;
+const paso = ms => wait(apurando ? ms * 0.12 : ms);
+function apurarCuenta(e) {
+  if (!contando || apurando) return;
+  if (e.type === 'keydown' && ![' ', 'Enter', 'Escape'].includes(e.key)) return;
+  if (e.type === 'keydown') e.preventDefault();
+  apurando = true;
+}
+document.addEventListener('pointerdown', apurarCuenta, true);
+document.addEventListener('keydown', apurarCuenta, true);
+
 async function animateScore(result) {
+  apurando = false; contando = true;
+  try { await animarCuenta(result); } finally { contando = false; apurando = false; }
+}
+
+async function animarCuenta(result) {
   const trayDice = $$('#tray .die');
   let step = 0;
   for (const ev of result.events) {
     if (ev.kind === 'combo') {
       SFX.click();
       setCM(ev.chips, ev.mult, `${COMBOS[ev.key].name} <small>nv.${ev.lv}</small>`);
-      await wait(380);
+      await paso(380);
       continue;
     }
     eventSound(ev, step++);
@@ -401,49 +418,60 @@ async function animateScore(result) {
       if (ev.broken && el) el.classList.add('broken');
       floatText(el, ev.text, ev.cls);
       setCM(ev.chips, ev.mult);
-      await wait(260);
+      await paso(260);
     } else if (ev.kind === 'amuleto') {
       const el = $(`#amuletos .item[data-idx="${ev.idx}"]`);
       retrigger(el, 'shake');
       floatText(el, ev.text, ev.cls);
       setCM(ev.chips, ev.mult);
-      await wait(320);
+      await paso(320);
     } else if (ev.kind === 'held') {
       const el = $(`#mesa .die[data-id="${ev.id}"]`);
       retrigger(el, 'pulse');
       floatText(el, ev.text, ev.cls);
       setCM(ev.chips, ev.mult);
-      await wait(320);
+      await paso(320);
     } else if (ev.kind === 'trago') {
       const el = $(`#tragos .item[data-idx="${ev.idx}"]`);
       retrigger(el, 'shake');
       floatText(el, ev.text, ev.cls);
       setCM(ev.chips, ev.mult);
-      await wait(320);
+      await paso(320);
     } else {
       if (ev.kind === 'bonus') SFX.servida();
       if (ev.kind === 'boss') SFX.boss();
       floatText($('#combo-panel'), ev.text, ev.cls || 'gold');
       setCM(ev.chips, ev.mult);
-      await wait(500);
+      await paso(500);
     }
   }
   // Total
   SFX.total();
+  // Jugadas enormes: el número crece, la mesa golpea y el farol tiembla (más fuerte en la humillación)
+  const esc = escalonJugada(result.score, G.hand.target);
   const pop = document.createElement('div');
-  pop.className = 'total-pop';
-  pop.textContent = fmt(result.score);
+  pop.className = 'total-pop' + (esc === 2 ? ' humillacion' : esc === 1 ? ' paliza' : '');
+  pop.innerHTML = fmt(result.score) + (esc ? `<small>${esc === 2 ? '¡Humillación!' : '¡Paliza!'} ×${Math.floor(result.score / G.hand.target)}</small>` : '');
   $('#combo-panel').appendChild(pop);
-  await wait(450);
+  if (esc) {
+    retrigger($('#table'), 'thud');
+    document.body.classList.remove('festejo-1', 'festejo-2');
+    void document.body.offsetWidth;
+    document.body.classList.add('festejo-' + esc);
+    setTimeout(() => document.body.classList.remove('festejo-' + esc), 1400);
+    esc === 2 ? SFX.servida() : SFX.xmult();
+    G.hand.festejo = Math.max(G.hand.festejo || 0, esc);
+  }
+  await paso(esc ? 900 : 450);
   const from = G.hand.score, to = from + result.score;
   const steps = 14;
   for (let i = 1; i <= steps; i++) {
     $('#score').textContent = fmt(from + (to - from) * (i / steps));
     if (i % 2 === 0) SFX.tick(i);
-    await wait(28);
+    await paso(28);
   }
   retrigger($('#score'), 'bump');
-  await wait(250);
+  await paso(250);
   pop.remove();
 }
 
@@ -633,8 +661,8 @@ function showCobro() {
   SFX.win();
   const rw = handReward();
   openModal(`
-    <h2>¡Ganaste la mano!</h2>
-    <p>Hiciste ${fmt(G.hand.score)} de ${fmt(G.hand.target)}.</p>
+    <h2>${G.hand.festejo === 2 ? '¡Humillaste a Mandinga!' : G.hand.festejo === 1 ? '¡Le diste una paliza!' : '¡Ganaste la mano!'}</h2>
+    <p>Hiciste ${fmt(G.hand.score)} de ${fmt(G.hand.target)}${G.hand.score >= G.hand.target * 2 ? `: <b class="gold">${fmtMult(Math.floor(G.hand.score / G.hand.target * 10) / 10)} veces</b> lo que pedía` : ''}.</p>
     ${rw.lines.map(l => `<div class="cobro-line"><span>${l.text}</span>${l.amount < 0 ? `<span class="red">−$${-l.amount}</span>` : `<span class="gold">+$${l.amount}</span>`}</div>`).join('')}
     <div class="cobro-line"><span>Total</span><span class="cobro-total">$${rw.total}</span></div>
     <div class="modal-actions"><button class="btn btn-gold" id="m-cobrar">Cobrar</button></div>`);
@@ -1349,7 +1377,12 @@ const RIVAL_DICE = {
   win: ['La próxima no te la dejo.', 'Bueh... esta va por la casa.', 'Ganaste la mano, no la noche.'],
   lose: ['Tu alma es mía, paisano.', '¡JA JA JA!', 'Te dije que la casa siempre gana.'],
   ultima: ['Última, paisano. Pensala bien.', 'Se te acaba la noche...', 'Una más y el alma es mía.', 'Andá rezando, que ya no te queda otra.'],
+  // Cuando una sola jugada le pasa el doble (o cinco veces) del objetivo
+  paliza: ['¡¿QUÉ?! ¿Y eso de dónde salió?', '¡Me estás cargando!', 'Eso no es suerte, eso es brujería.', '¡Pará, pará, que se me cae el sombrero!'],
+  humillacion: ['¡NO PUEDE SER! ¡Ni el Familiar hace eso!', '¡Me incendiaste la Salamanca entera!', '¡Esto lo charlamos con el pulpero!', '¿Vos tenés pacto con otro, paisano?'],
 };
+// Escalón de festejo según cuántas veces el objetivo hizo UNA jugada: 0 normal, 1 paliza (×2), 2 humillación (×5)
+function escalonJugada(score, target) { return score >= target * 5 ? 2 : score >= target * 2 ? 1 : 0; }
 let rivalTimer = null;
 
 function rivalFace(mood) {
@@ -1378,6 +1411,9 @@ function rivalSay(text, mood = 'normal', ms = 2800) {
 
 // Cómo reacciona a una jugada, según cuánto del objetivo hiciste
 function rivalReact(result, target, out) {
+  const esc = escalonJugada(result.score, target);
+  if (esc === 2) return rivalSay(pick(RIVAL_DICE.humillacion), 'enojo', 4200);
+  if (esc === 1) return rivalSay(pick(RIVAL_DICE.paliza), 'enojo', 3600);
   if (out.won) return rivalSay(pick(RIVAL_DICE.win), 'enojo');
   if (out.lost) return rivalSay(pick(RIVAL_DICE.lose), 'risa', 4000);
   if (result.score === 0) return rivalSay(pick(RIVAL_DICE.dead), 'risa');
@@ -1630,7 +1666,7 @@ function initEvents() {
   syncFs();
 
   document.addEventListener('keydown', e => {
-    if (e.target.closest('input, textarea')) return;
+    if (e.target.closest && e.target.closest('input, textarea')) return;
     if (e.key === 'm' || e.key === 'M') toggleSound();
     if (e.key === 'n' || e.key === 'N') toggleMusic();
     if ((e.key === 'f' || e.key === 'F') && !e.ctrlKey && !e.metaKey) toggleFs();
