@@ -489,15 +489,54 @@ async function onCabala(slot) {
 }
 
 // ── Modales ──
+// Son diálogos de verdad: el foco entra al cartel, la mesa de atrás queda inerte (Tab no se escapa
+// a los dados escondidos) y al cerrar el foco vuelve adonde estabas.
+let modalOpener = null;
+// Para redibujar el mismo cartel (ej: comprar en la pulpería) sin perder el lugar del teclado
+function focusKey(el) {
+  if (!el || el === document.body) return null;
+  if (el.id) return '#' + CSS.escape(el.id);
+  const data = [...el.attributes].filter(a => a.name.startsWith('data-'));
+  return data.length ? el.tagName.toLowerCase() + data.map(a => `[${a.name}="${CSS.escape(a.value)}"]`).join('') : null;
+}
+function setFondoInerte(on) {
+  ['#title-screen', '#game-screen'].forEach(s => { const el = $(s); if (el) el.inert = on; });
+}
 function openModal(html) {
-  $('#modal-box').className = ''; // cada pantalla elige su propio formato (ej: la pulpería)
-  $('#modal-box').innerHTML = html;
-  $('#modal-box').scrollTop = 0;
-  $('#modal').classList.remove('hidden');
+  const box = $('#modal-box'), modal = $('#modal');
+  const yaAbierto = !modal.classList.contains('hidden');
+  if (!yaAbierto) modalOpener = document.activeElement;
+  // Se anotan el elemento enfocado y sus contenedores: si el botón quedó deshabilitado (ej: ya lo compraste),
+  // el foco cae en su tarjeta en vez de irse al principio del cartel
+  const prevKeys = [];
+  if (yaAbierto && box.contains(document.activeElement)) {
+    for (let el = document.activeElement; el && el !== box; el = el.parentElement) { const k = focusKey(el); if (k) prevKeys.push(k); }
+  }
+  box.className = ''; // cada pantalla elige su propio formato (ej: la pulpería)
+  box.innerHTML = html;
+  box.scrollTop = 0;
+  // El título del cartel es su nombre para el lector de pantalla
+  const h = box.querySelector('h1, h2');
+  if (h) { h.id = h.id || 'modal-titulo'; box.setAttribute('aria-labelledby', h.id); }
+  else box.removeAttribute('aria-labelledby');
+  modal.classList.remove('hidden');
+  setFondoInerte(true);
   hideTip();
   hideUndo();
+  // Foco: donde estabas (si el cartel se redibujó), si no el paso obvio (¡A jugar!, Cobrar), si no el cartel mismo.
+  // En la pulpería y los paquetes no se enfoca un botón: un Enter de más no te tiene que sacar de la tienda.
+  const vuelta = prevKeys.map(k => box.querySelector(k)).find(el => el && !el.disabled && el.tabIndex >= 0);
+  const destino = vuelta || box.querySelector('#m-go:not([disabled]), #m-cobrar:not([disabled])') || box;
+  destino.focus({ preventScroll: destino === box });
 }
-function closeModal() { $('#modal').classList.add('hidden'); hideUndo(); }
+function closeModal() {
+  $('#modal').classList.add('hidden');
+  setFondoInerte(false);
+  hideUndo();
+  const o = modalOpener;
+  modalOpener = null;
+  if (o && o.isConnected && o !== document.body && o.offsetParent !== null) o.focus({ preventScroll: true });
+}
 
 function blindsHTML() {
   const r = G.run;
@@ -1562,7 +1601,7 @@ function initEvents() {
     // Esc: "Volver" en cualquier cartel que lo tenga (los que te obligan a decidir no se cierran)
     if (e.key === 'Escape') { const back = $('#m-back'); if (back) { e.preventDefault(); back.click(); } }
     // Enter: el único paso posible en el cartel de la noche y en el cobro (si no estás parado en otro botón)
-    if (e.key === 'Enter' && !e.target.closest('button, .merca, [tabindex]')) {
+    if (e.key === 'Enter' && !e.target.closest('button, .merca, [tabindex]:not(#modal-box)')) {
       const go = $('#m-go') || $('#m-cobrar');
       if (go && !go.disabled) { e.preventDefault(); go.click(); }
     }
