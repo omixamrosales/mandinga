@@ -3,15 +3,15 @@
 // ─────────────────────────────────────────────────────────────
 
 const COMBOS = {
-  suelto:     { name: 'Dado suelto', chips: 5,   mult: 1,  lvChips: 10, lvMult: 1 },
-  par:        { name: 'Par',         chips: 10,  mult: 2,  lvChips: 15, lvMult: 1 },
-  doblepar:   { name: 'Doble par',   chips: 20,  mult: 2,  lvChips: 20, lvMult: 1 },
-  trio:       { name: 'Trío',        chips: 30,  mult: 3,  lvChips: 20, lvMult: 2 },
-  escalerita: { name: 'Escalerita',  chips: 30,  mult: 4,  lvChips: 25, lvMult: 2 },
-  escalera:   { name: 'Escalera',    chips: 40,  mult: 4,  lvChips: 30, lvMult: 3 },
-  full:       { name: 'Full',        chips: 40,  mult: 4,  lvChips: 25, lvMult: 2 },
-  poker:      { name: 'Póker',       chips: 60,  mult: 7,  lvChips: 30, lvMult: 3 },
-  generala:   { name: 'Generala',    chips: 100, mult: 10, lvChips: 40, lvMult: 4 },
+  suelto:     { name: 'Dado suelto', chips: 5,   mult: 1,  lvChips: 5,  lvMult: 0.5 },
+  par:        { name: 'Par',         chips: 10,  mult: 2,  lvChips: 10, lvMult: 0.5 },
+  doblepar:   { name: 'Doble par',   chips: 20,  mult: 2,  lvChips: 10, lvMult: 0.5 },
+  trio:       { name: 'Trío',        chips: 30,  mult: 3,  lvChips: 15, lvMult: 1 },
+  escalerita: { name: 'Escalerita',  chips: 30,  mult: 4,  lvChips: 15, lvMult: 1 },
+  escalera:   { name: 'Escalera',    chips: 40,  mult: 4,  lvChips: 20, lvMult: 1.5 },
+  full:       { name: 'Full',        chips: 40,  mult: 4,  lvChips: 20, lvMult: 1 },
+  poker:      { name: 'Póker',       chips: 60,  mult: 7,  lvChips: 20, lvMult: 1.5 },
+  generala:   { name: 'Generala',    chips: 100, mult: 10, lvChips: 30, lvMult: 2 },
 };
 const COMBO_KEYS = Object.keys(COMBOS);
 const PAIR_COMBOS = new Set(['par', 'doblepar', 'trio', 'full', 'poker', 'generala']);
@@ -263,8 +263,10 @@ const EDICIONES = {
   embrujado: { name: 'Embrujado', chance: 2, price: 5, desc: '+1 lugar para amuletos.' },
 };
 
-// ── Tragos: te los dan por saltear una mano. Valen PARA TODA LA PARTIDA. ──
-// Cada uno se toma una sola vez, salvo los "stack" (el porrón), que se acumulan.
+// ── Tragos: te los dan por saltear una mano. ──
+// La mayoría valen PARA TODA LA PARTIDA y se toman una sola vez, salvo los "stack" (el porrón), que se acumulan.
+// "alToque": se toman y listo (plata en el momento); pueden volver a salir.
+// "pendiente": quedan servidos hasta que se usan (la grapa en la próxima pulpería, el whisky en el próximo salteo).
 const TRAGOS = [
   { id: 'fernet',   name: 'Fernet con coca',  desc: '+3 multi en todas las jugadas.' },
   { id: 'tinto',    name: 'Vino en pingüino', desc: '+15 fichas en todas las jugadas.' },
@@ -275,7 +277,12 @@ const TRAGOS = [
   { id: 'clerico',  name: 'Clericó',          desc: 'La pulpería ofrece un amuleto más.' },
   { id: 'licor',    name: 'Licor de chañar',  desc: '+1 lugar para cábalas.' },
   { id: 'cerveza',  name: 'Porrón de cerveza', stack: true, desc: '+$1 cada vez que ganás una mano (se acumula).' },
+  { id: 'sidra',    name: 'Sidra',            alToque: true, desc: 'Te da $8 en el momento.' },
+  { id: 'vermu',    name: 'Vermú con soda',   alToque: true, desc: 'Duplica tus mangos en el momento (hasta $15 más).' },
+  { id: 'grapa',    name: 'Grapa',            pendiente: true, desc: 'En la próxima pulpería, el primer amuleto te sale gratis.' },
+  { id: 'whisky',   name: 'Whisky doble',     pendiente: true, desc: 'El próximo trago que te den por saltear viene doble.' },
 ];
+const VERMU_TOPE = 15;
 const TRAGO = Object.fromEntries(TRAGOS.map(t => [t.id, t]));
 
 // ── Apuestas (como las de Balatro), con los cantos del truco ──
@@ -299,7 +306,7 @@ const ALQUILER = 3;
 const PACKS = [
   { id: 'atado',  name: 'Atado de amuletos', price: 6, kind: 'amuleto', show: 3, icon: 'herradura', desc: 'Elegí 1 de 3 amuletos.' },
   { id: 'sobre',  name: 'Sobre de cábalas',  price: 4, kind: 'cabala',  show: 3, icon: 'espejo',    desc: 'Elegí 1 de 3 cábalas.' },
-  { id: 'velas',  name: 'Ristra de velas',   price: 4, kind: 'promesa', show: 3, icon: 'vela',      desc: 'Elegí 1 de 3 promesas.' },
+  { id: 'velas',  name: 'Ristra de velas',   price: 3, kind: 'promesa', show: 3, icon: 'vela',      desc: 'Elegí 1 de 3 promesas.' },
   { id: 'dados',  name: 'Cubilete de dados', price: 4, kind: 'dado',    show: 4, icon: null,        desc: 'Elegí 1 de 4 dados (casi todos con mejora).' },
 ];
 const PACK = Object.fromEntries(PACKS.map(p => [p.id, p]));

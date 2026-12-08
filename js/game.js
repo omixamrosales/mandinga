@@ -129,7 +129,7 @@ function bossFor(night, idx) {
 }
 
 function maxPlay() { return isBoss('basilisco') ? 4 : MAX_PLAY; }
-function maxConsumibles() { return MAX_CONSUMIBLES + (G.run.tragos.includes('licor') ? 1 : 0); }
+function maxConsumibles() { return MAX_CONSUMIBLES + tragoCount('licor'); }
 
 // La Contra (legendario) anula todas las apariciones
 function hasContra() { return !!G.run && G.run.amuletos.some(a => a.id === 'contra'); }
@@ -184,6 +184,8 @@ function maxAmuletos() {
 function hasAmuleto(id) { return activeAmuletos().find(a => a.def.id === id); }
 
 function hasTrago(id) { return G.run.tragos.includes(id); }
+// Cuántas veces lo tomaste (el whisky doble te puede servir dos del mismo)
+function tragoCount(id) { return G.run.tragos.filter(t => t === id).length; }
 
 // Saca dados de la bolsa hasta llenar la mesa. Devuelve los dados nuevos.
 // fresh = cuentan para la servida (los de la primera tirada de la mano).
@@ -216,8 +218,8 @@ function startHand() {
   if (h.boss) PROGRESS.add('apariciones', h.boss.id);
   h.startNotes = [];
   activeAmuletos().forEach(a => a.def.onHandStart && a.def.onHandStart(h, a.am));
-  if (hasTrago('pomelo')) h.cambios++;
-  if (hasTrago('cana')) h.jugadas++;
+  h.cambios += tragoCount('pomelo');
+  h.jugadas += tragoCount('cana');
   if (isBoss('salamanca')) {
     // Se queda con la mitad de los dados del número que más tenés: no salen en esta mano
     h.cursed = mostCommonValue();
@@ -627,12 +629,13 @@ function makeOffer() {
   const r = G.run;
   const pool = AMULETOS.filter(a => amuletoAvailable(a) && (allowRepeats() || !ownsAmuleto(a.id)));
   const amul = [];
-  const nAmul = hasTrago('clerico') ? 3 : 2;
+  const nAmul = 2 + tragoCount('clerico');
   for (let i = 0; i < nAmul && pool.length; i++) amul.push(rollAmuletoItem(pool));
   const dice = [0, 1].map(() => rollDadoItem(0.6));
   const cons = [0, 1].map(() => {
-    if (Math.random() < 0.5) { const c = pick(CABALAS); return { type: 'cabala', id: c.id, price: c.price, sold: false }; }
-    return { type: 'promesa', id: pick(COMBO_KEYS), price: 3, sold: false };
+    // Las velas (promesas) salen más que las cábalas: 2 de cada 3
+    if (Math.random() < 0.35) { const c = pick(CABALAS); return { type: 'cabala', id: c.id, price: c.price, sold: false }; }
+    return { type: 'promesa', id: pick(COMBO_KEYS), price: 2, sold: false };
   });
   const packs = shuffle(PACKS).slice(0, 2).map(p => ({ type: 'pack', id: p.id, price: p.price, sold: false }));
   return [...amul, ...dice, ...cons, ...packs];
@@ -727,8 +730,22 @@ function rollEdicion() {
   return null;
 }
 
+// Grapa: los primeros amuletos de la vidriera salen gratis (uno por grapa).
+// Si refrescás la mercadería sin usarla, la grapa sigue valiendo en la nueva.
+function aplicarGratis(items) {
+  let n = G.shop ? G.shop.gratis : 0;
+  for (const it of items) {
+    if (n <= 0) break;
+    if (it.type === 'amuleto' && !it.sold) { it.price = 0; it.gratis = true; n--; }
+  }
+  return items;
+}
+
 function openShop() {
-  G.shop = { items: makeOffer(), refreshCost: 3 };
+  const r = G.run, grapas = tragoCount('grapa');
+  r.tragos = r.tragos.filter(t => t !== 'grapa');
+  G.shop = { items: [], refreshCost: 3, gratis: grapas };
+  G.shop.items = aplicarGratis(makeOffer());
 }
 
 function canBuy(item) {
@@ -744,6 +761,7 @@ function buy(i) {
   if (!canBuy(item)) return false;
   r.mangos -= item.price;
   item.sold = true;
+  if (item.gratis) G.shop.gratis--;
   if (item.type === 'pack') { PROGRESS.add('paquetes', item.id); openPack(item.id); }
   else takeItem(item);
   return true;
@@ -796,23 +814,46 @@ function sellAmuleto(idx) {
 
 // ── Saltear manos: te dan un trago (como las etiquetas de Balatro) ──
 // Qué trago da saltear una mano. Se sortea entre los que todavía no tomaste
-// (el porrón se acumula, así que siempre puede salir).
+// (el porrón se acumula y los "al toque" se pueden repetir, así que siempre pueden salir).
+// Con el whisky servido no sale la ginebra: doble no le agrega nada.
+function tragoOfrecible(t) {
+  const r = G.run;
+  if (t.stack || t.alToque) return true;
+  if (r.tragos.includes(t.id)) return false;
+  return !(t.id === 'ginebra' && r.tragos.includes('whisky'));
+}
+
 function skipOffer(night, idx) {
   const r = G.run, key = night + '-' + idx;
   const cur = r.skipOffers[key];
-  if (cur && (TRAGO[cur].stack || !r.tragos.includes(cur))) return cur;
+  if (cur && tragoOfrecible(TRAGO[cur])) return cur;
   const other = r.skipOffers[night + '-' + (1 - idx)];
-  const pool = TRAGOS.filter(t => (t.stack || !r.tragos.includes(t.id)) && t.id !== other);
+  const pool = TRAGOS.filter(t => tragoOfrecible(t) && t.id !== other);
   return (r.skipOffers[key] = pick(pool).id);
 }
 
 function canSkip() { return G.run.handIdx < 2; }
 
+// Tomarse un trago: los "al toque" pagan en el momento y no quedan; el resto queda en la lista.
+// Devuelve la plata que dio (para el cartelito).
+function tomarTrago(id) {
+  const r = G.run;
+  if (id === 'sidra') { r.mangos += 8; return 8; }
+  if (id === 'vermu') { const g = Math.min(Math.max(r.mangos, 0), VERMU_TOPE); r.mangos += g; return g; }
+  r.tragos.push(id);
+  return 0;
+}
+
 function skipHand() {
   const r = G.run;
   if (!canSkip()) return null;
   const id = skipOffer(r.night, r.handIdx);
-  r.tragos.push(id);
+  // Whisky doble: el próximo trago (que no sea otro whisky) viene dos veces
+  const doble = id !== 'whisky' && r.tragos.includes('whisky');
+  if (doble) r.tragos.splice(r.tragos.indexOf('whisky'), 1);
+  let plata = tomarTrago(id);
+  if (doble) plata += tomarTrago(id);
+  G.ultimoTrago = { id, doble, plata };
   r.counters.salteadas = (r.counters.salteadas || 0) + 1;
   PROGRESS.add('tragos', id);
   r.handIdx++;
@@ -845,6 +886,6 @@ function refreshShop() {
   if (r.mangos < s.refreshCost) return false;
   r.mangos -= s.refreshCost;
   s.refreshCost++;
-  s.items = makeOffer();
+  s.items = aplicarGratis(makeOffer());
   return true;
 }

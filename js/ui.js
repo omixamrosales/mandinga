@@ -509,7 +509,7 @@ function blindsHTML() {
       const t = TRAGO[skipOffer(r.night, i)];
       const isCur = i === r.handIdx;
       skip = `<div class="skip ${i < r.handIdx ? 'gone' : ''}" ${tipAttrs(t.name, t.desc)}>
-        <div class="bdesc">o salteala y tomate (para toda la partida):</div>
+        <div class="bdesc">o salteala y tomate:</div>
         ${spriteImg(t.id, 3)}
         <div class="bdesc trago-nombre">${t.name}</div>
         <div class="bdesc trago-desc">${t.desc}</div>
@@ -538,14 +538,18 @@ function showIntro() {
     <p>${r.night === 1 && r.handIdx === 0 ? 'Mandinga baraja el cubilete y sonríe. "¿Una generalita, paisano?"' : 'La luna sigue alta. Mandinga te sirve otra caña.'}</p>
     ${blindsHTML()}
     ${served}
-    <p class="hint">Saltear una mano: no cobrás ni pasás por la pulpería, pero te tomás el trago y te dura toda la partida.</p>
+    <p class="hint">Saltear una mano: no cobrás ni pasás por la pulpería, pero te tomás el trago. Casi todos duran toda la partida; algunos te dan plata en el momento.</p>
     <div class="modal-actions"><button class="btn btn-gold" id="m-go">¡A jugar!</button></div>`);
   const sk = $('#m-skip');
   if (sk) sk.onclick = () => {
     const id = skipHand();
     if (!id) return;
     SFX.glug();
-    toast(`${TRAGO[id].name}: ${TRAGO[id].desc}`);
+    const ut = G.ultimoTrago || {};
+    const doble = ut.doble ? ' ¡Doble, por el whisky!' : '';
+    toast(TRAGO[id].alToque
+      ? `${TRAGO[id].name}: +$${ut.plata}.${doble}`
+      : `${TRAGO[id].name}: ${TRAGO[id].desc}${doble}`);
     showIntro();
   };
   $('#m-go').onclick = async () => {
@@ -796,13 +800,13 @@ function pizarraHTML(it) {
   return `<div class="piz-tipo">${inf.type}</div>
     <div class="piz-titulo">${inf.name}</div>
     <div class="piz-texto">${inf.desc}</div>
-    <div class="piz-nota">${no ? `<span class="piz-no">${no}</span>` : `Cuesta <b>$${it.price}</b>. Click en la etiqueta para llevarlo.`}</div>`;
+    <div class="piz-nota">${no ? `<span class="piz-no">${no}</span>` : it.gratis ? '<b>Gratis</b>, por la grapa. Click en la etiqueta para llevarlo.' : `Cuesta <b>$${it.price}</b>. Click en la etiqueta para llevarlo.`}</div>`;
 }
 
 function shopTile(it, i) {
   const inf = itemInfo(it);
   const no = whyNotBuy(it);
-  const label = it.sold ? 'Vendido' : `$${it.price}`;
+  const label = it.sold ? 'Vendido' : it.gratis ? 'Gratis' : `$${it.price}`;
   return `<div class="merca ${it.sold ? 'vendido' : ''} ${inf.rarity ? 'r-' + inf.rarity : ''}" data-i="${i}" tabindex="0"
       aria-label="${escAttr(inf.name + ', $' + it.price + (no ? ', ' + no : ''))}">
     <div class="merca-art">${inf.img}</div>
@@ -930,7 +934,7 @@ function showArmado(seccion) {
     <h2>Tu armado</h2>
     <p class="hint">Los amuletos se activan de izquierda a derecha: el orden de la fila importa. Arrastralos en la mesa para cambiarlo.</p>
     ${seccionHTML('amuletos', 'Amuletos', `${r.amuletos.length} de ${maxAmuletos()}`, amus, 'Todavía no tenés amuletos. Se compran en la pulpería.')}
-    ${seccionHTML('tragos', 'Tragos', r.tragos.length ? `${r.tragos.length}, duran toda la partida` : '', tragos, 'Sin tragos. Se consiguen salteando una mano antes de jugarla.')}
+    ${seccionHTML('tragos', 'Tragos', r.tragos.length ? `${r.tragos.length}` : '', tragos, 'Sin tragos. Se consiguen salteando una mano antes de jugarla.')}
     ${seccionHTML('cabalas', 'Cábalas', `${r.consumibles.filter(Boolean).length} de ${maxConsumibles()}`, cabalas, 'Sin cábalas. Se usan de un saque haciendo click en la fila de arriba.')}
     <div class="modal-actions"><button class="btn" id="m-back">Volver a la mesa</button></div>`);
   $('#modal-box').classList.add('armado');
@@ -1019,7 +1023,7 @@ function almanaqueBody(tab) {
       const n = r ? r.tragos.filter(x => x === t.id).length : 0;
       return card(spriteImg(t.id, 4), t.name, t.desc, n ? tengo(n > 1 ? `Tomaste ${n}` : 'Lo tomaste') : '', '', t.id);
     }).join('');
-    return `<p class="hint">No se compran: te los dan por saltear la Primera o la Segunda mano. Duran toda la partida.</p><div class="alm-grid">${list}</div>`;
+    return `<p class="hint">No se compran: te los dan por saltear la Primera o la Segunda mano. Casi todos duran toda la partida; la sidra y el vermú pagan en el momento, y la grapa y el whisky quedan servidos hasta que se usan.</p><div class="alm-grid">${list}</div>`;
   }
   if (tab === 'paquetes') {
     const list = PACKS.map(p => card(itemInfo({ type: 'pack', id: p.id }).img, p.name, p.desc, `<div class="ctype">$${p.price}</div>`, '', p.id)).join('');
