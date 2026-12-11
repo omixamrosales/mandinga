@@ -369,13 +369,15 @@ function scorePlay(played) {
   const bol = all('boleadoras'), panuelo = all('panuelo'), alba = all('alba');
   const poncho = all('poncho').length > 0;
   const lastPlay = h.jugadas === 1;
+  // Boleadoras: el primero y el último de los dados QUE PUNTÚAN (los que metiste para descartar no cuentan)
+  const primeroPunt = Math.min(...det.scoring), ultimoPunt = Math.max(...det.scoring);
 
   det.scoring.forEach(pos => {
     const d = played[pos];
     const val = vals[pos];
     // Cuántas veces puntúa este dado (las repeticiones se suman)
     const again = [];
-    if (pos === 0 || pos === played.length - 1) again.push(...bol);
+    if (pos === primeroPunt || pos === ultimoPunt) again.push(...bol);
     if (val === 6) again.push(...panuelo);
     if (val >= 2 && val <= 5) again.push(...chamame);
     again.push(...sifon);

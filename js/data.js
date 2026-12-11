@@ -32,7 +32,7 @@ const AMULETOS = [
   { id: 'mate', name: 'Mate del abuelo', price: 5, desc: '+1 cambio en cada mano.',
     onHandStart: h => { h.cambios++; } },
   { id: 'poncho', name: 'Poncho salteño', price: 5, desc: 'Los 1 puntúan como 7.' },
-  { id: 'boleadoras', name: 'Boleadoras', price: 6, desc: 'El primer y el último dado de la jugada puntúan dos veces.' },
+  { id: 'boleadoras', name: 'Boleadoras', price: 6, desc: 'De los dados que puntúan, el primero y el último cuentan dos veces (los que metés para descartar no cuentan).' },
   { id: 'guitarra', name: 'Guitarra criolla', price: 5, desc: '+8 multi si la jugada es Escalera o Escalerita.',
     post: c => (c.combo === 'escalera' || c.combo === 'escalerita') ? { mult: 8 } : null },
   { id: 'pava', name: 'Pava', price: 4, desc: '+10 fichas por cada cambio que te quede.',
