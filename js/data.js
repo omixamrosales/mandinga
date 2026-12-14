@@ -166,10 +166,10 @@ const AMULETOS = [
       if (add) c.amGrow.push([am, add]);
       return am.st + add > 0 ? { chips: am.st + add } : null;
     } },
-  { id: 'bombachas', name: 'Bombachas de campo', price: 6, init: 0, desc: 'Crece: gana +2 multi cada vez que jugás Doble par.',
+  { id: 'bombachas', name: 'Bombachas de campo', price: 6, init: 0, desc: 'Crece: gana +2 multi cada vez que la jugada tiene un doble par (Doble par o Full).',
     info: (r, am) => `+${am.st} multi`,
     post: (c, am) => {
-      const add = c.combo === 'doblepar' ? 2 : 0;
+      const add = (c.combo === 'doblepar' || c.combo === 'full') ? 2 : 0;
       if (add) c.amGrow.push([am, add]);
       return am.st + add > 0 ? { mult: am.st + add } : null;
     } },
