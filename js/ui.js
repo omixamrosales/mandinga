@@ -488,7 +488,7 @@ function onDieClick(id) {
 async function onReroll() {
   if (G.busy || !canReroll()) return;
   const dice = doReroll();
-  if (Math.random() < 0.3) rivalSay(pick(RIVAL_DICE.cambio));
+  if (Math.random() < 0.5) rivalSay(pick(RIVAL_DICE.cambio), 'risa');
   await animateRoll(dice, true);
 }
 
@@ -500,11 +500,12 @@ async function onPlay() {
   render();
   $('#btn-reroll').disabled = $('#btn-play').disabled = true;
   await wait(150);
+  const mejor = mejorEnMesa(played);
   const result = scorePlay(played);
   await animateScore(result);
   const target = G.hand.target;
   const out = commitPlay(played, result);
-  rivalReact(result, target, out);
+  rivalReact(result, target, out, mejor);
   (out.notes || []).forEach(n => { toast(n); SFX.glug(); });
   if (out.won) {
     render();
@@ -1192,8 +1193,8 @@ function burlaFinal(empty) {
   if (empty) return 'Te quedaste sin dados, paisano. La bolsa también tiene fondo.';
   if (pct >= 0.85) return `¡Por ${fmt(h.target - h.score)}! Casi me hacés transpirar... casi.`;
   if (h.boss && h.boss.id !== 'mandinga') return `${h.boss.name} te dio una mano. A mí, digo.`;
-  if (r.night === 1) return '¿Ya? Ni se enfrió la caña.';
-  if (pct < 0.4) return 'Ni la mitad hiciste. Volvé cuando sepas contar los porotos.';
+  if (r.night === 1) return '¿Ya? Ni se enfrió la caña. ¡Qué burro!';
+  if (pct < 0.4) return 'Ni la mitad hiciste, burro. Volvé cuando sepas contar los porotos.';
   return pick(RIVAL_DICE.lose);
 }
 
@@ -1367,16 +1368,29 @@ document.addEventListener('mousemove', e => {
 
 // ── Mandinga del otro lado de la mesa: cara, frases y reacciones ──
 const RIVAL_DICE = {
-  start: ['¿Una generalita, paisano?', 'Tirá nomás, que la noche es larga.', 'Dale, que no muerdo... mucho.', 'A ver qué traés en esa bolsa.'],
-  boss: b => [`Te presento a ${b.name}.`, `${b.name} quería jugar también.`, 'Ahora se pone lindo...'],
-  big: ['¡Mirá vos!', 'Hmm... tuviste suerte.', 'No te agrandes, chango.', '¡Epa! ¿Quién te enseñó eso?'],
-  mid: ['Va, va...', 'Mmm.', 'Ni fu ni fa.'],
-  small: ['¡Ja! ¿Eso es todo?', 'Jejeje...', 'Con eso no me ganás ni a la taba.', 'Seguí participando.'],
-  dead: ['¡JA! Esa no vale.', 'Jejeje, ni la mires.'],
-  cambio: ['¿No te gustaban?', 'Cambiá, cambiá nomás...', 'La bolsa no perdona.'],
-  win: ['La próxima no te la dejo.', 'Bueh... esta va por la casa.', 'Ganaste la mano, no la noche.'],
-  lose: ['Tu alma es mía, paisano.', '¡JA JA JA!', 'Te dije que la casa siempre gana.'],
-  ultima: ['Última, paisano. Pensala bien.', 'Se te acaba la noche...', 'Una más y el alma es mía.', 'Andá rezando, que ya no te queda otra.'],
+  start: ['¿Una generalita, paisano?', 'Tirá nomás, que la noche es larga.', 'Dale, que no muerdo... mucho.', 'A ver qué traés en esa bolsa.',
+    '¿Otra vez vos? No aprendés más, ¿eh?', 'Sentate, burrito, que te voy a enseñar.', 'Traé el alma envuelta, que me la llevo.',
+    'Tengo la caña servida y el rato largo.', '¿Sabés contar hasta seis, o te ayudo?', 'Ya te veo la cara de perdedor.'],
+  boss: b => [`Te presento a ${b.name}.`, `${b.name} quería jugar también.`, 'Ahora se pone lindo...', `Con ${b.name} acá, ni rezando.`, 'Te traje compañía, burro.'],
+  big: ['¡Mirá vos!', 'Hmm... tuviste suerte.', 'No te agrandes, chango.', '¡Epa! ¿Quién te enseñó eso?',
+    'Hasta un burro acierta una vez.', 'No te creas que sabés, eh.', 'Gallina ciega también pica.', 'Bah, los dados te tienen lástima.'],
+  mid: ['Va, va...', 'Mmm.', 'Ni fu ni fa.', '¿Eso pensaste un rato largo?', 'Tibio, tibio...', 'Así no llegás ni a la tranquera.',
+    'Mi abuela tira mejor, y está muerta.', 'Le estás poniendo ganas, ¿no? Se nota poco.'],
+  small: ['¡Ja! ¿Eso es todo?', 'Jejeje...', 'Con eso no me ganás ni a la taba.', 'Seguí participando.',
+    '¡Burro! ¿Quién te enseñó a jugar?', 'Más perdido que perro en cancha de bochas.', '¡Qué burro, por Dios!', 'Con esos porotos no hacés ni un guiso.',
+    '¿Estás jugando o rezando?', 'Ni el caballo del comisario juega tan mal.'],
+  dead: ['¡JA! Esa no vale.', 'Jejeje, ni la mires.', '¡Cero! ¡Burro y medio!', '¿Leíste la regla, o se te cayeron los ojos?', 'Tirá con los ojos abiertos, burro.'],
+  // Cuando juega algo peor de lo que tenía en la mesa
+  burrada: [c => `¡Tenías ${c} en la mesa, burro!`, c => `¿Y ${c} que te quedó ahí? ¡Burro!`, c => `¡Burro! Te dejaste ${c} sin jugar.`,
+    c => `Mirá la mesa, burro: había ${c}.`, c => `¡Ja! ${c[0].toUpperCase() + c.slice(1)} tenías, y jugaste eso. Burro.`],
+  cambio: ['¿No te gustaban?', 'Cambiá, cambiá nomás...', 'La bolsa no perdona.', 'Cambiá todo, burro, total...',
+    '¿Y si mejor cambiás de juego?', 'Peor no te pueden salir.', 'Revolvé, revolvé, que de ahí no sale nada.'],
+  win: ['La próxima no te la dejo.', 'Bueh... esta va por la casa.', 'Ganaste la mano, no la noche.',
+    'Ni te emociones, que te dejé ganar.', 'Hacé la tuya, que la noche es mía.', 'Te salió de pedo, paisano.'],
+  lose: ['Tu alma es mía, paisano.', '¡JA JA JA!', 'Te dije que la casa siempre gana.', '¡Burro! ¡Burro y medio!',
+    'Andá a jugar a la bolita, burro.', 'Ni con un pacto te salvabas.', 'Gracias por el alma, burrito.', 'Volvé cuando aprendas a contar.'],
+  ultima: ['Última, paisano. Pensala bien.', 'Se te acaba la noche...', 'Una más y el alma es mía.', 'Andá rezando, que ya no te queda otra.',
+    'Última, burro. No la embarres.', 'Tic, tac... ya huelo tu alma.', 'Dale, que la caña se me enfría.'],
   // Cuando una sola jugada le pasa el doble (o cinco veces) del objetivo
   paliza: ['¡¿QUÉ?! ¿Y eso de dónde salió?', '¡Me estás cargando!', 'Eso no es suerte, eso es brujería.', '¡Pará, pará, que se me cae el sombrero!'],
   humillacion: ['¡NO PUEDE SER! ¡Ni el Familiar hace eso!', '¡Me incendiaste la Salamanca entera!', '¡Esto lo charlamos con el pulpero!', '¿Vos tenés pacto con otro, paisano?'],
@@ -1410,7 +1424,31 @@ function rivalSay(text, mood = 'normal', ms = 2800) {
 }
 
 // Cómo reacciona a una jugada, según cuánto del objetivo hiciste
-function rivalReact(result, target, out) {
+// Si en la mesa (a la vista) había una combinación mejor que la que jugó, devuelve cómo nombrarla
+const COMBO_CON_ARTICULO = { par: 'un par', doblepar: 'un doble par', trio: 'un trío', escalerita: 'una escalerita',
+  escalera: 'una escalera', full: 'un full', poker: 'un póker', generala: 'una generala' };
+function mejorEnMesa(played) {
+  const orden = Object.keys(COMBOS);
+  const jugada = detectCombo(played.map(d => d.value));
+  if (!jugada) return null;
+  const vistos = G.hand.dice.filter(d => !d.hidden || played.includes(d)).map(d => d.value);
+  const max = Math.min(maxPlay(), vistos.length);
+  let best = orden.indexOf(jugada.key);
+  const base = best;
+  // Probar todas las combinaciones de hasta `max` dados (la mano es chica: son pocas)
+  const rec = (start, elegidos) => {
+    if (elegidos.length) {
+      const det = detectCombo(elegidos);
+      if (det) best = Math.max(best, orden.indexOf(det.key));
+    }
+    if (elegidos.length === max) return;
+    for (let i = start; i < vistos.length; i++) rec(i + 1, [...elegidos, vistos[i]]);
+  };
+  rec(0, []);
+  return best > base ? COMBO_CON_ARTICULO[orden[best]] : null;
+}
+
+function rivalReact(result, target, out, mejor = null) {
   const esc = escalonJugada(result.score, target);
   if (esc === 2) return rivalSay(pick(RIVAL_DICE.humillacion), 'enojo', 4200);
   if (esc === 1) return rivalSay(pick(RIVAL_DICE.paliza), 'enojo', 3600);
@@ -1418,9 +1456,10 @@ function rivalReact(result, target, out) {
   if (out.lost) return rivalSay(pick(RIVAL_DICE.lose), 'risa', 4000);
   if (result.score === 0) return rivalSay(pick(RIVAL_DICE.dead), 'risa');
   const frac = result.score / target;
+  if (mejor && frac < 0.35) return rivalSay(pick(RIVAL_DICE.burrada)(mejor), 'risa', 3600);
   if (frac >= 0.35) return rivalSay(pick(RIVAL_DICE.big), 'enojo');
   if (frac < 0.12) return rivalSay(pick(RIVAL_DICE.small), 'risa');
-  if (Math.random() < 0.5) rivalSay(pick(RIVAL_DICE.mid));
+  rivalSay(pick(RIVAL_DICE.mid), 'risa');
 }
 
 // ── Arrastrar dados ──
