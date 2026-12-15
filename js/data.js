@@ -42,6 +42,7 @@ const AMULETOS = [
   { id: 'alpargatas', name: 'Alpargatas', price: 6, desc: '+1 jugada por mano, pero −1 cambio.',
     onHandStart: h => { h.jugadas++; h.cambios--; } },
   { id: 'paye', name: 'Payé', price: 5, desc: '+1 multi por cada 5 mangos que tengas.',
+    ahora: r => `+${Math.floor(Math.max(r.mangos, 0) / 5)} multi (te quedarían $${r.mangos})`,
     post: c => { const m = Math.floor(c.run.mangos / 5); return m > 0 ? { mult: m } : null; } },
   { id: 'bombilla', name: 'Bombilla', price: 5, desc: 'Cada dado par (2, 4, 6) puntuado da +1 multi.' },
   { id: 'guampa', name: 'Guampa', price: 5, desc: '+3 multi por cada jugada que ya hiciste en esta mano.',
@@ -110,6 +111,7 @@ const AMULETOS = [
     afterPlay: am => { am.st++; return null; },
     onCambio: am => { am.st = Math.max(0, am.st - 1); } },
   { id: 'tropilla', name: 'Tropilla', price: 6, desc: '+2 fichas por cada dado que queda por salir de la bolsa.',
+    ahora: r => `hasta +${2 * r.bag.length} fichas (tenés ${r.bag.length} dados en la bolsa)`,
     post: c => c.hand.draw.length > 0 ? { chips: 2 * c.hand.draw.length } : null },
   { id: 'plazofijo', name: 'Plazo fijo', price: 6, desc: 'El interés máximo sube de $5 a $10.' },
   { id: 'panuelo', name: 'Pañuelo colorado', price: 6, desc: 'Los 6 puntúan dos veces.' },
@@ -125,6 +127,7 @@ const AMULETOS = [
     post: c => (c.combo === 'escalera' || c.combo === 'escalerita') ? { xmult: 3 } : null },
   { id: 'alba', name: 'Hora del alba', price: 8, desc: 'En la última jugada de cada mano, los dados puntúan dos veces.' },
   { id: 'tapera', name: 'Tapera', price: 8, desc: '×1 multi por cada lugar de amuleto vacío (contándose a sí misma).',
+    ahora: r => { const v = Math.max(0, maxAmuletos() - r.amuletos.length); return `×${1 + v} multi (${v ? v + ' lugar' + (v === 1 ? '' : 'es') + ' vacío' + (v === 1 ? '' : 's') : 'no te quedan lugares vacíos'})`; },
     post: c => { const x = 1 + Math.max(0, maxAmuletos() - c.run.amuletos.length); return x > 1 ? { xmult: x } : null; } },
   { id: 'loro', name: 'Loro barranquero', price: 9, desc: 'Repite el efecto de puntaje del amuleto de su derecha (no copia los que cambian reglas o dan plata).' },
 
@@ -136,8 +139,10 @@ const AMULETOS = [
   // ── Segunda tanda inspirada en Balatro ──
   // Comunes
   { id: 'toro', name: 'Toro', price: 5, desc: '+2 fichas por cada mango que tengas.',
+    ahora: r => `+${2 * Math.max(r.mangos, 0)} fichas (te quedarían $${r.mangos})`,
     post: c => c.run.mangos > 0 ? { chips: 2 * c.run.mangos } : null },
   { id: 'rancho', name: 'Rancho', price: 4, desc: '+3 multi por cada amuleto que tengas.',
+    ahora: r => `+${3 * r.amuletos.length} multi (con ${r.amuletos.length} amuletos)`,
     post: c => ({ mult: 3 * c.run.amuletos.length }) },
   { id: 'garrapinada', name: 'Garrapiñada', price: 5, init: 20, desc: '+20 multi, pero pierde 4 al terminar cada mano.',
     info: (r, am) => `+${am.st} multi`,
@@ -181,13 +186,14 @@ const AMULETOS = [
     info: (r, am) => `×${am.st} multi`,
     post: (c, am) => am.st > 1 ? { xmult: am.st } : null },
   { id: 'guiso', name: 'Guiso de lentejas', price: 6, init: 2, desc: '×2 multi, pero pierde ×0.05 por cada dado que cambiás.',
-    info: (r, am) => `×${am.st.toFixed(2)} multi`,
+    info: (r, am) => `×${(Math.round(am.st * 100) / 100).toLocaleString('es-AR')} multi`,
     post: (c, am) => am.st > 1 ? { xmult: Math.round(am.st * 100) / 100 } : null,
     onCambio: (am, n) => { am.st = Math.max(1, am.st - 0.05 * n); } },
   { id: 'sifon', name: 'Sifón de soda', price: 6, init: 10, desc: 'Los dados puntúan dos veces durante las próximas 10 jugadas.',
     info: (r, am) => `le quedan ${am.st} jugadas`,
     afterPlay: am => { am.st--; return am.st <= 0 ? '¡Se quedó sin soda el sifón!' : null; } },
   { id: 'medano', name: 'Médano', price: 6, desc: '+3 multi por cada dado de menos que tu bolsa inicial (60).',
+    ahora: r => `+${3 * Math.max(0, PER_VALUE * 6 - r.bag.length)} multi (tenés ${r.bag.length} dados)`,
     post: c => { const menos = PER_VALUE * 6 - c.run.bag.length; return menos > 0 ? { mult: 3 * menos } : null; } },
   { id: 'curandera', name: 'Curandera', price: 6, desc: 'Al empezar cada mano te da una cábala al azar (si tenés lugar).',
     onHandStart: h => {
@@ -200,6 +206,7 @@ const AMULETOS = [
     } },
   // Épicos
   { id: 'figurita', name: 'Figurita difícil', price: 8, desc: 'Cada amuleto raro que tengas da ×1.5 multi.',
+    ahora: r => { const n = r.amuletos.filter(a => AMULETO[a.id].rarity === 'raro').length; return `×${(Math.round(Math.pow(1.5, n) * 100) / 100).toLocaleString('es-AR')} multi (con ${n} raro${n === 1 ? '' : 's'})`; },
     post: c => {
       const n = c.run.amuletos.filter(a => AMULETO[a.id].rarity === 'raro').length;
       return n ? { xmult: Math.round(Math.pow(1.5, n) * 100) / 100 } : null;
@@ -208,6 +215,7 @@ const AMULETOS = [
     info: r => `×${(1 + 0.25 * (r.counters.salteadas || 0)).toLocaleString('es-AR')} multi`,
     post: c => (c.run.counters.salteadas || 0) > 0 ? { xmult: 1 + 0.25 * c.run.counters.salteadas } : null },
   { id: 'cuatrero', name: 'Cuatrero', price: 8, desc: 'Suma a multi lo que valen tus otros amuletos si los vendieras.',
+    ahora: (r, yo) => `+${r.amuletos.filter(a => a !== yo).reduce((s, a) => s + sellPrice(a), 0)} multi`,
     post: (c, am) => {
       const v = c.run.amuletos.filter(a => a !== am).reduce((s, a) => s + sellPrice(a), 0);
       return v > 0 ? { mult: v } : null;
@@ -279,10 +287,10 @@ const TRAGOS = [
   { id: 'cerveza',  name: 'Porrón de cerveza', stack: true, desc: '+$1 cada vez que ganás una mano (se acumula).' },
   { id: 'sidra',    name: 'Sidra',            alToque: true, desc: 'Te da $8 en el momento.' },
   { id: 'vermu',    name: 'Vermú con soda',   alToque: true, desc: 'Duplica tus mangos en el momento (hasta $15 más).' },
-  { id: 'grapa',    name: 'Grapa',            pendiente: true, pulperia: true, desc: 'En la próxima pulpería, un amuleto de la vidriera te sale gratis: el que tiene la etiqueta “Gratis”.' },
+  { id: 'grapa',    name: 'Grapa',            pendiente: true, pulperia: true, desc: 'En la próxima pulpería, un amuleto de la vidriera te sale gratis: el que tiene la etiqueta “Gratis”. Si pedís otra mercadería, se pierde.' },
   { id: 'whisky',   name: 'Whisky doble',     pendiente: true, desc: 'El próximo trago que te den por saltear viene doble.' },
-  { id: 'ajenjo',   name: 'Ajenjo',           pendiente: true, pulperia: true, desc: 'En la próxima pulpería aparece un amuleto Embrujado (+1 lugar para amuletos), y te sale gratis.' },
-  { id: 'conac',    name: 'Coñac',            pendiente: true, pulperia: true, desc: 'En la próxima pulpería aparece un amuleto raro, y te sale gratis.' },
+  { id: 'ajenjo',   name: 'Ajenjo',           pendiente: true, pulperia: true, desc: 'En la próxima pulpería aparece un amuleto Embrujado (+1 lugar para amuletos), y te sale gratis. Si pedís otra mercadería, se pierde.' },
+  { id: 'conac',    name: 'Coñac',            pendiente: true, pulperia: true, desc: 'En la próxima pulpería aparece un amuleto raro, y te sale gratis. Si pedís otra mercadería, se pierde.' },
   { id: 'hesperidina', name: 'Hesperidina',   pendiente: true, pulperia: true, desc: 'En la próxima pulpería, las dos primeras veces que pedís otra mercadería son gratis.' },
   { id: 'champana', name: 'Champaña',         alToque: true, desc: 'Una combinación al azar sube 2 niveles en el momento.' },
   { id: 'amargo',   name: 'Amargo serrano',   alToque: true, desc: 'Te da $3 por cada amuleto que tengas (hasta $15) en el momento.' },

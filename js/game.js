@@ -733,7 +733,7 @@ function rollEdicion() {
 }
 
 // Grapa: los primeros amuletos de la vidriera salen gratis (uno por grapa).
-// Si refrescás la mercadería sin usarla, la grapa sigue valiendo en la nueva.
+// Si pedís otra mercadería, lo gratis se pierde (si no, refrescarías hasta que salga lo que querés).
 function aplicarGratis(items) {
   let n = G.shop ? G.shop.gratis : 0;
   for (const it of items) {
@@ -744,7 +744,7 @@ function aplicarGratis(items) {
 }
 
 // Ajenjo y Coñac: un amuleto de regalo (Embrujado o raro) que se agrega a la vidriera, gratis.
-// No se va al pedir otra mercadería: queda hasta que te lo llevás o te vas.
+// Si pedís otra mercadería, el regalo se va con el resto.
 function regalosDeTragos(nAjenjo, nConac, ofrecidos) {
   const pool = AMULETOS.filter(a => amuletoAvailable(a) && (allowRepeats() || !ownsAmuleto(a.id)) && !ofrecidos.includes(a.id));
   const regalos = [];
@@ -923,8 +923,8 @@ function refreshShop() {
   r.mangos -= precio;
   if (s.refrescosGratis > 0) s.refrescosGratis--;
   else s.refreshCost++;
-  // Los regalos del Ajenjo y el Coñac que no te llevaste se quedan en la vidriera
-  const regalos = s.items.filter(i => i.regalo && !i.sold);
-  s.items = [...regalos, ...aplicarGratis(makeOffer())];
+  // Lo gratis (grapa, ajenjo, coñac) que no te llevaste se pierde con la mercadería vieja
+  s.gratis = 0;
+  s.items = makeOffer();
   return true;
 }

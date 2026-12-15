@@ -175,6 +175,21 @@ function amuletoTip(am, extra = '') {
   return tipAttrs(a.name, `<span class='rar r-${a.rarity}'>${RAREZAS[a.rarity].name}</span><br>${flagLine(am)}${edLine(am.ed)}${a.desc}${now}${copyLine(am)}${extra}<br><i>Arrastralo para cambiarlo de lugar.</i>`);
 }
 
+// Cuánta plata te daría un trago "al toque" si lo tomás ahora (con el whisky servido, viene doble)
+function tragoAhora(id) {
+  const r = G.run;
+  if (!r || !['sidra', 'vermu', 'amargo'].includes(id)) return '';
+  const veces = r.tragos.includes('whisky') ? 2 : 1;
+  let m = r.mangos;
+  for (let i = 0; i < veces; i++) {
+    if (id === 'sidra') m += 8;
+    if (id === 'vermu') m += Math.min(Math.max(m, 0), VERMU_TOPE);
+    if (id === 'amargo') m += Math.min(AMARGO_POR * r.amuletos.length, AMARGO_TOPE);
+  }
+  const extra = id === 'amargo' ? `, con ${r.amuletos.length} amuleto${r.amuletos.length === 1 ? '' : 's'}` : '';
+  return `Ahora: +$${m - r.mangos}${veces > 1 ? ' (doble, por el whisky)' : ''}. Tenés $${r.mangos}${extra}: te quedarías con $${m}.`;
+}
+
 // Lo que el trago está haciendo ahora: los servidos esperan su momento, el porrón muestra cuánto paga
 function tragoNota(id) {
   const t = TRAGO[id];
@@ -597,11 +612,11 @@ function blindsHTML() {
     if (!boss) {
       const t = TRAGO[skipOffer(r.night, i)];
       const isCur = i === r.handIdx;
-      skip = `<div class="skip ${i < r.handIdx ? 'gone' : ''}" ${tipAttrs(t.name, t.desc)}>
+      skip = `<div class="skip ${i < r.handIdx ? 'gone' : ''}" ${tipAttrs(t.name, t.desc + (tragoAhora(t.id) ? `<br><span class='gold'>${tragoAhora(t.id)}</span>` : ''))}>
         <div class="bdesc">o salteala y tomate:</div>
         ${spriteImg(t.id, 3)}
         <div class="bdesc trago-nombre">${t.name}</div>
-        <div class="bdesc trago-desc">${t.desc}</div>
+        <div class="bdesc trago-desc">${t.desc}${tragoAhora(t.id) ? `<br><span class="gold">${tragoAhora(t.id)}</span>` : ""}</div>
         ${isCur ? `<button class="btn btn-small" id="m-skip" ${canSkip() ? '' : 'disabled'}>Saltear</button>` : ''}
       </div>`;
     }
@@ -683,13 +698,27 @@ function dieImg(type, value = 6) {
   return `<img class="px" src="${dieURL(value, false, type)}" width="64" height="64" alt="" draggable="false">`;
 }
 
+// Cuánto daría un amuleto si te lo llevás ahora: se calcula como si ya lo hubieras comprado
+// (con la plata que te quedaría y contándolo entre tus amuletos). Null si su efecto no depende de la partida.
+function cuantoDaAhora(item, a, am) {
+  const r = G.run;
+  if (!r || item.sold) return null;
+  const yo = { ...am, st: a.init };
+  const yaEsMio = r.amuletos.some(x => x === item);
+  const despues = { ...r, mangos: r.mangos - (yaEsMio ? 0 : item.price || 0), amuletos: yaEsMio ? r.amuletos : [...r.amuletos, yo] };
+  if (a.ahora) return a.ahora(despues, yo);
+  if (a.info) return a.info.length < 2 ? a.info(despues) : a.info(despues, yo);
+  return null;
+}
+
 function itemInfo(item) {
   if (item.type === 'amuleto') {
     const a = AMULETO[item.id];
     const am = { id: item.id, ed: item.ed, clavado: item.clavado, fiado: item.fiado, alquilado: item.alquilado };
+    const ahora = cuantoDaAhora(item, a, am);
     return {
       img: `<div class="item ${amuletoCls(am)}">${spriteImg(item.id, 4)}${edBadge(item.ed)}${flagBadge(am)}</div>`,
-      name: a.name, desc: flagLine(am) + edLine(item.ed) + a.desc + (a.info && a.info.length < 2 && G.run ? `<br><span class="gold">Si lo llevás ahora: ${a.info(G.run)}</span>` : ""), // los que crecen con la partida ya dicen cuánto darían
+      name: a.name, desc: flagLine(am) + edLine(item.ed) + a.desc + (ahora ? `<br><span class="gold">Si lo llevás ahora: ${ahora}</span>` : ''),
       type: `Amuleto · <span class="rar r-${a.rarity}">${RAREZAS[a.rarity].name}</span>`, rarity: a.rarity,
     };
   }
