@@ -279,10 +279,16 @@ const TRAGOS = [
   { id: 'cerveza',  name: 'Porrón de cerveza', stack: true, desc: '+$1 cada vez que ganás una mano (se acumula).' },
   { id: 'sidra',    name: 'Sidra',            alToque: true, desc: 'Te da $8 en el momento.' },
   { id: 'vermu',    name: 'Vermú con soda',   alToque: true, desc: 'Duplica tus mangos en el momento (hasta $15 más).' },
-  { id: 'grapa',    name: 'Grapa',            pendiente: true, desc: 'En la próxima pulpería, un amuleto de la vidriera te sale gratis: el que tiene la etiqueta “Gratis”.' },
+  { id: 'grapa',    name: 'Grapa',            pendiente: true, pulperia: true, desc: 'En la próxima pulpería, un amuleto de la vidriera te sale gratis: el que tiene la etiqueta “Gratis”.' },
   { id: 'whisky',   name: 'Whisky doble',     pendiente: true, desc: 'El próximo trago que te den por saltear viene doble.' },
+  { id: 'ajenjo',   name: 'Ajenjo',           pendiente: true, pulperia: true, desc: 'En la próxima pulpería aparece un amuleto Embrujado (+1 lugar para amuletos), y te sale gratis.' },
+  { id: 'conac',    name: 'Coñac',            pendiente: true, pulperia: true, desc: 'En la próxima pulpería aparece un amuleto raro, y te sale gratis.' },
+  { id: 'hesperidina', name: 'Hesperidina',   pendiente: true, pulperia: true, desc: 'En la próxima pulpería, las dos primeras veces que pedís otra mercadería son gratis.' },
+  { id: 'champana', name: 'Champaña',         alToque: true, desc: 'Una combinación al azar sube 2 niveles en el momento.' },
+  { id: 'amargo',   name: 'Amargo serrano',   alToque: true, desc: 'Te da $3 por cada amuleto que tengas (hasta $15) en el momento.' },
 ];
 const VERMU_TOPE = 15;
+const AMARGO_POR = 3, AMARGO_TOPE = 15;
 const TRAGO = Object.fromEntries(TRAGOS.map(t => [t.id, t]));
 
 // ── Apuestas (como las de Balatro), con los cantos del truco ──

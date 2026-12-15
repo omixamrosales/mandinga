@@ -178,7 +178,7 @@ function amuletoTip(am, extra = '') {
 // Lo que el trago está haciendo ahora: los servidos esperan su momento, el porrón muestra cuánto paga
 function tragoNota(id) {
   const t = TRAGO[id];
-  if (t.pendiente) return id === 'grapa' ? 'Servido: se usa en la próxima pulpería.' : 'Servido: se usa en el próximo salteo.';
+  if (t.pendiente) return t.pulperia ? 'Servido: se usa en la próxima pulpería.' : 'Servido: se usa en el próximo salteo.';
   if (id === 'cerveza') { const n = tragoCount('cerveza'); return `Ahora: +$${n} por mano ganada${n > 1 ? ` (tenés ${n} porrones)` : ''}.`; }
   return '';
 }
@@ -636,7 +636,10 @@ function showIntro() {
     SFX.glug();
     const ut = G.ultimoTrago || {};
     const doble = ut.doble ? ' ¡Doble, por el whisky!' : '';
-    toast(TRAGO[id].alToque
+    const subidas = (ut.subidas || []).map(k => `${COMBOS[k].name} sube al nivel ${G.run.levels[k]}`);
+    toast(id === 'champana'
+      ? `${TRAGO[id].name}: ${[...new Set(subidas)].join('; ')}.${doble}`
+      : TRAGO[id].alToque
       ? `${TRAGO[id].name}: +$${ut.plata}.${doble}`
       : `${TRAGO[id].name}: ${TRAGO[id].desc}${doble}`);
     showIntro();
@@ -889,7 +892,7 @@ function pizarraHTML(it) {
   return `<div class="piz-tipo">${inf.type}</div>
     <div class="piz-titulo">${inf.name}</div>
     <div class="piz-texto">${inf.desc}</div>
-    <div class="piz-nota">${no ? `<span class="piz-no">${no}</span>` : it.gratis ? '<b>Gratis</b>, por la grapa. Tocá la tarjeta para llevarlo.' : `Cuesta <b>$${it.price}</b>. Tocá la tarjeta para llevarlo.`}</div>`;
+    <div class="piz-nota">${no ? `<span class="piz-no">${no}</span>` : it.gratis ? `<b>Gratis</b>, por ${({ ajenjo: 'el ajenjo', conac: 'el coñac' })[it.regalo] || 'la grapa'}. Tocá la tarjeta para llevarlo.` : `Cuesta <b>$${it.price}</b>. Tocá la tarjeta para llevarlo.`}</div>`;
 }
 
 // El motivo corto, escrito en la tarjeta misma (la pizarra da el largo)
@@ -947,7 +950,7 @@ function showShop() {
 
       <section class="pul-mostrador" aria-label="Mercadería">${estantes}
         <div class="estante estante-otra">
-          <button class="btn btn-small" id="m-refresh" ${r.mangos < s.refreshCost ? 'disabled' : ''} title="El pulpero guarda todo y saca mercadería nueva">Otra mercadería<br><b>$${s.refreshCost}</b></button>
+          <button class="btn btn-small" id="m-refresh" ${r.mangos < precioRefresco() ? 'disabled' : ''} title="El pulpero guarda todo y saca mercadería nueva">Otra mercadería<br><b>${precioRefresco() ? '$' + precioRefresco() : 'Gratis'}</b></button>
         </div>
       </section>
 
@@ -1130,7 +1133,7 @@ function almanaqueBody(tab) {
       const n = r ? r.tragos.filter(x => x === t.id).length : 0;
       return card(spriteImg(t.id, 4), t.name, t.desc, n ? tengo(n > 1 ? `Tomaste ${n}` : 'Lo tomaste') : '', '', t.id);
     }).join('');
-    return `<p class="hint">No se compran: te los dan por saltear la Primera o la Segunda mano. Casi todos duran toda la partida; la sidra y el vermú pagan en el momento, y la grapa y el whisky quedan servidos hasta que se usan.</p><div class="alm-grid">${list}</div>`;
+    return `<p class="hint">No se compran: te los dan por saltear la Primera o la Segunda mano. Casi todos duran toda la partida; algunos (sidra, vermú, amargo, champaña) se toman en el momento, y otros (grapa, ajenjo, coñac, hesperidina, whisky) quedan servidos hasta que se usan.</p><div class="alm-grid">${list}</div>`;
   }
   if (tab === 'paquetes') {
     const list = PACKS.map(p => card(itemInfo({ type: 'pack', id: p.id }).img, p.name, p.desc, `<div class="ctype">$${p.price}</div>`, '', p.id)).join('');

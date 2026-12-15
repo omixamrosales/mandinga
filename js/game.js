@@ -743,11 +743,33 @@ function aplicarGratis(items) {
   return items;
 }
 
+// Ajenjo y Coñac: un amuleto de regalo (Embrujado o raro) que se agrega a la vidriera, gratis.
+// No se va al pedir otra mercadería: queda hasta que te lo llevás o te vas.
+function regalosDeTragos(nAjenjo, nConac, ofrecidos) {
+  const pool = AMULETOS.filter(a => amuletoAvailable(a) && (allowRepeats() || !ownsAmuleto(a.id)) && !ofrecidos.includes(a.id));
+  const regalos = [];
+  const regalar = (desde, trago) => {
+    if (!desde.length) return;
+    const it = rollAmuletoItem(desde);
+    pool.splice(pool.indexOf(AMULETO[it.id]), 1);
+    delete it.clavado; delete it.fiado; delete it.alquilado;
+    if (trago === 'ajenjo') it.ed = 'embrujado';
+    Object.assign(it, { price: 0, gratis: true, regalo: trago });
+    regalos.push(it);
+  };
+  for (let i = 0; i < nConac; i++) regalar(pool.filter(a => a.rarity === 'raro'), 'conac');
+  for (let i = 0; i < nAjenjo; i++) regalar(pool.slice(), 'ajenjo');
+  return regalos;
+}
+
 function openShop() {
-  const r = G.run, grapas = tragoCount('grapa');
-  r.tragos = r.tragos.filter(t => t !== 'grapa');
-  G.shop = { items: [], refreshCost: 3, gratis: grapas };
-  G.shop.items = aplicarGratis(makeOffer());
+  const r = G.run, cuenta = id => tragoCount(id);
+  const grapas = cuenta('grapa'), ajenjos = cuenta('ajenjo'), conacs = cuenta('conac'), hesp = cuenta('hesperidina');
+  r.tragos = r.tragos.filter(t => !TRAGO[t].pulperia);
+  G.shop = { items: [], refreshCost: 3, gratis: grapas, refrescosGratis: 2 * hesp };
+  const oferta = aplicarGratis(makeOffer());
+  const ofrecidos = oferta.filter(i => i.type === 'amuleto').map(i => i.id);
+  G.shop.items = [...regalosDeTragos(ajenjos, conacs, ofrecidos), ...oferta];
 }
 
 function canBuy(item) {
@@ -763,7 +785,7 @@ function buy(i) {
   if (!canBuy(item)) return false;
   r.mangos -= item.price;
   item.sold = true;
-  if (item.gratis) G.shop.gratis--;
+  if (item.gratis && !item.regalo) G.shop.gratis--;
   if (item.type === 'pack') { PROGRESS.add('paquetes', item.id); openPack(item.id); }
   else takeItem(item);
   return true;
@@ -842,6 +864,13 @@ function tomarTrago(id) {
   const r = G.run;
   if (id === 'sidra') { r.mangos += 8; return 8; }
   if (id === 'vermu') { const g = Math.min(Math.max(r.mangos, 0), VERMU_TOPE); r.mangos += g; return g; }
+  if (id === 'amargo') { const g = Math.min(AMARGO_POR * r.amuletos.length, AMARGO_TOPE); r.mangos += g; return g; }
+  if (id === 'champana') {
+    const key = pick(COMBO_KEYS);
+    r.levels[key] += 2;
+    (G.ultimasSubidas = G.ultimasSubidas || []).push(key);
+    return 0;
+  }
   r.tragos.push(id);
   return 0;
 }
@@ -853,9 +882,10 @@ function skipHand() {
   // Whisky doble: el próximo trago (que no sea otro whisky) viene dos veces
   const doble = id !== 'whisky' && r.tragos.includes('whisky');
   if (doble) r.tragos.splice(r.tragos.indexOf('whisky'), 1);
+  G.ultimasSubidas = [];
   let plata = tomarTrago(id);
   if (doble) plata += tomarTrago(id);
-  G.ultimoTrago = { id, doble, plata };
+  G.ultimoTrago = { id, doble, plata, subidas: G.ultimasSubidas };
   r.counters.salteadas = (r.counters.salteadas || 0) + 1;
   PROGRESS.add('tragos', id);
   r.handIdx++;
@@ -883,11 +913,18 @@ function moveAmuleto(from, to) {
   a.splice(Math.max(0, Math.min(to, a.length)), 0, id);
 }
 
+// Lo que cuesta pedir otra mercadería ahora (con la Hesperidina, las primeras salen gratis)
+function precioRefresco() { return G.shop.refrescosGratis > 0 ? 0 : G.shop.refreshCost; }
+
 function refreshShop() {
   const r = G.run, s = G.shop;
-  if (r.mangos < s.refreshCost) return false;
-  r.mangos -= s.refreshCost;
-  s.refreshCost++;
-  s.items = aplicarGratis(makeOffer());
+  const precio = precioRefresco();
+  if (r.mangos < precio) return false;
+  r.mangos -= precio;
+  if (s.refrescosGratis > 0) s.refrescosGratis--;
+  else s.refreshCost++;
+  // Los regalos del Ajenjo y el Coñac que no te llevaste se quedan en la vidriera
+  const regalos = s.items.filter(i => i.regalo && !i.sold);
+  s.items = [...regalos, ...aplicarGratis(makeOffer())];
   return true;
 }
